@@ -7,6 +7,9 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.net.http.SslError
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.Message
@@ -29,8 +32,13 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.drawerlayout.widget.DrawerLayout
+import com.lzl.musemulti.MuseMultiApp
 import com.lzl.musemulti.R
 import com.lzl.musemulti.data.Account
 import com.lzl.musemulti.data.AccountRepository
@@ -61,6 +69,8 @@ abstract class AccountActivity : AppCompatActivity() {
     private var popupDialog: AlertDialog? = null
     private var popupView: WebView? = null
     private var commanderDone = false
+    private val renderGoneTimes = mutableListOf<Long>()
+    private var webViewDestroyed = false
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -83,6 +93,18 @@ abstract class AccountActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.btn_add).text = L.t("＋  添加账号", "＋  Add account")
         repository = AccountRepository(this)
         drawer = findViewById(R.id.drawer)
+        drawer.setScrimColor(0x99000000.toInt()) // fix13: 抽屉打开时压暗网页，防叠影透字
+        // fix15: 抽屉滑动/沉降动画期间冻结 WebView 渲染，消除开合瞬间重影叠字；
+        // 程序化开关已改即时（animate=false），手势滑动仍走此冻结，动画结束恢复。
+        drawer.addDrawerListener(object : DrawerLayout.DrawerListener {
+            override fun onDrawerSlide(drawerView: View, slideOffset: Float) {}
+            override fun onDrawerOpened(drawerView: View) {}
+            override fun onDrawerClosed(drawerView: View) {}
+            override fun onDrawerStateChanged(newState: Int) {
+                if (!::webView.isInitialized || webViewDestroyed) return
+                if (newState == DrawerLayout.STATE_IDLE) webView.onResume() else webView.onPause()
+            }
+        })
         progress = findViewById(R.id.progress)
         errorView = findViewById(R.id.error_view)
         titleView = findViewById(R.id.title)
@@ -120,6 +142,24 @@ abstract class AccountActivity : AppCompatActivity() {
             Toast.makeText(this, L.t("保存最近使用时间失败", "Failed to save last-used time"), Toast.LENGTH_SHORT).show()
         }
         titleView.text = current!!.name
+        // fix12 保活：账号页存活期间跑前台服务，防切后台看验证码时进程被回收。
+        // 通知权限只请求一次，未授予服务照常运行、通知隐藏，降级不崩。
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
+        }
+        KeepAliveService.start(this, slot, current!!.id, current!!.name)
+        // 数据目录后缀设置失败时绝不创建 WebView（会串号或崩溃），回主界面提示重启。
+        if (MuseMultiApp.suffixFailed) {
+            Toast.makeText(
+                this, L.t("账号进程初始化失败，请强行停止应用后重试。登录态不会丢。", "Account process init failed; force-stop the app and retry. Your login is safe."),
+                Toast.LENGTH_LONG
+            ).show()
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+            return
+        }
         Features.applyProxy(current!!.proxy)
         setupWebView()
         if (intent.getBooleanExtra(EXTRA_CLEAR_CACHE, false)) {
@@ -127,39 +167,42 @@ abstract class AccountActivity : AppCompatActivity() {
             Toast.makeText(this, L.t("已清理「${current!!.name}」的缓存（登录态保留）", "Cleared cache for \"${current!!.name}\" (login kept)"), Toast.LENGTH_LONG).show()
         }
         setupDrawer()
-        findViewById<View>(R.id.btn_menu).setOnClickListener { drawer.openDrawer(GravityCompat.START) }
+        findViewById<View>(R.id.btn_menu).setOnClickListener { drawer.openDrawer(GravityCompat.START, false) }
         findViewById<View>(R.id.btn_refresh).setOnClickListener { webView.reload() }
         findViewById<View>(R.id.btn_home).setOnClickListener { webView.loadUrl(MuseWebView.HOME_URL) }
         findViewById<View>(R.id.btn_retry).setOnClickListener {
             errorView.visibility = View.GONE
-            webView.reload()
+            if (webViewDestroyed) {
+                // 渲染进程反复死亡后手动重试：清计数并重建 WebView。
+                renderGoneTimes.clear()
+                webViewDestroyed = false
+                setupWebView()
+                webView.loadUrl(lastUrl() ?: MuseWebView.HOME_URL)
+            } else {
+                webView.reload()
+            }
         }
         findViewById<View>(R.id.btn_add).setOnClickListener { showAddDialog() }
         listOf(R.id.btn_menu, R.id.btn_home, R.id.btn_refresh, R.id.btn_add, R.id.btn_retry)
             .forEach { GlassUi.pressScale(findViewById(it)) }
 
-        // 底部导航（磨砂透镜）：横拖透镜放大镜下图标，松手吸附到入口后触发。
-        findViewById<FrostedLensNavView>(R.id.bottom_nav).apply {
-            items = listOf(
-                FrostedLensNavView.Item("☰", L.t("账号", "Accounts")),
-                FrostedLensNavView.Item("⌂", L.t("主页", "Home")),
-                FrostedLensNavView.Item("↻", L.t("刷新", "Refresh")),
-                FrostedLensNavView.Item("＋", L.t("添加", "Add"))
-            )
-            onItemSelected = { index ->
-                when (index) {
-                    0 -> drawer.openDrawer(GravityCompat.START)
-                    1 -> webView.loadUrl(MuseWebView.HOME_URL)
-                    2 -> webView.reload()
-                    3 -> showAddDialog()
-                }
-            }
+        // fix16: 非浮动纵向布局，工具栏与 WebView 不重叠；
+        // 根容器吃状态栏/导航栏/键盘(IME) inset。targetSdk 35 强制边到边后
+        // adjustResize 不再自动缩窗口，必须手动把 IME 高度加到底部内边距，
+        // 键盘弹出时网页区上缩、输入框完整露在键盘上方，收起自动恢复。
+        val rootContent = findViewById<View>(R.id.root_content)
+        ViewCompat.setOnApplyWindowInsetsListener(rootContent) { v, insets ->
+            val statusTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            v.setPadding(v.paddingLeft, statusTop, v.paddingRight, maxOf(navBottom, imeBottom))
+            insets
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
-                    drawer.isDrawerOpen(GravityCompat.START) -> drawer.closeDrawer(GravityCompat.START)
+                    drawer.isDrawerOpen(GravityCompat.START) -> drawer.closeDrawer(GravityCompat.START, false)
                     webView.canGoBack() -> webView.goBack()
                     else -> {
                         startActivity(Intent(this@AccountActivity, MainActivity::class.java)
@@ -176,8 +219,15 @@ abstract class AccountActivity : AppCompatActivity() {
         if (savedInstanceState != null) {
             // restoreState 后页面异步恢复，url 此刻可能为空，不能再叠加 loadUrl 冲掉恢复。
             if (webView.restoreState(savedInstanceState) == null) {
-                webView.loadUrl(lastUrl() ?: MuseWebView.HOME_URL)
+                // 历史栈恢复失败时回到切后台前那一页的完整地址（含登录流程参数，
+                // 只存系统 Bundle 不落盘），而不是被剥过参数的 lastUrl。
+                webView.loadUrl(
+                    savedInstanceState.getString(KEY_CURRENT_URL)
+                        ?: lastUrl() ?: MuseWebView.HOME_URL
+                )
             }
+            // 登录弹窗切后台被系统回收时，回来把弹窗和它那一页一起恢复。
+            savedInstanceState.getString(KEY_POPUP_URL)?.let { restorePopup(it) }
         } else {
             webView.loadUrl(lastUrl() ?: MuseWebView.HOME_URL)
         }
@@ -187,7 +237,7 @@ abstract class AccountActivity : AppCompatActivity() {
         refreshAccountList()
         accountList.setOnItemClickListener { _, _, position, _ ->
             val target = accounts[position]
-            drawer.closeDrawer(GravityCompat.START)
+            drawer.closeDrawer(GravityCompat.START, false)
             if (target.id != current?.id) openAccount(target)
         }
         accountList.setOnItemLongClickListener { _, _, position, _ ->
@@ -205,7 +255,7 @@ abstract class AccountActivity : AppCompatActivity() {
         val cls = Class.forName("com.lzl.musemulti.ui.Acc${account.slot}Activity")
         startActivity(Intent(this, cls)
             .putExtra(EXTRA_ACCOUNT_ID, account.id)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS))
         // 当前账号进程保留在后台，系统内存不足时自行回收；登录态已落盘，回收不丢。
     }
 
@@ -260,14 +310,23 @@ abstract class AccountActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView, url: String?) {
                 progress.visibility = View.GONE
+                findViewById<View>(R.id.loading_view).visibility = View.GONE // fix14 切号加载占位，页面就绪才撤
                 CookieManager.getInstance().flush() // 登录态及时落盘，进程被杀不丢
                 saveLastUrl(url)
                 maybeRunCommander()
             }
 
+            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                super.doUpdateVisitedHistory(view, url, isReload)
+                // SPA 内部跳转（pushState）不触发 onPageFinished，
+                // 在这里同步记录当前页，进程被回收后才能回到这一页。
+                if (!isReload) saveLastUrl(url)
+            }
+
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame) {
                     progress.visibility = View.GONE
+                    findViewById<View>(R.id.loading_view).visibility = View.GONE
                     errorView.visibility = View.VISIBLE
                 }
             }
@@ -275,9 +334,24 @@ abstract class AccountActivity : AppCompatActivity() {
             override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
                 // 渲染进程被系统回收：重建 WebView 并回到上次页面，登录态在磁盘上不丢，
                 // 返回 true 阻止系统直接杀掉整个 App 进程。
+                // 60 秒内超过 2 次则停在错误页提示，不再无限重建（防白屏-重建-再死循环）。
+                val now = System.currentTimeMillis()
+                renderGoneTimes.removeAll { now - it > 60_000 }
+                renderGoneTimes.add(now)
                 val container = findViewById<android.widget.FrameLayout>(R.id.web_container)
                 container.removeView(view)
                 view.destroy()
+                if (renderGoneTimes.size > 2) {
+                    webViewDestroyed = true
+                    progress.visibility = View.GONE
+                    errorView.visibility = View.VISIBLE
+                    Toast.makeText(
+                        this@AccountActivity,
+                        L.t("页面渲染进程反复停止，已暂停自动恢复。请更新系统 WebView 后重试，登录态不会丢。", "Renderer keeps stopping; auto-recovery paused. Update System WebView and retry — your login is safe."),
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return true
+                }
                 setupWebView()
                 webView.loadUrl(lastUrl() ?: MuseWebView.HOME_URL)
                 return true
@@ -291,7 +365,8 @@ abstract class AccountActivity : AppCompatActivity() {
         webView.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView, newProgress: Int) {
                 progress.progress = newProgress
-                progress.visibility = if (newProgress in 1..99) View.VISIBLE else View.GONE
+                if (newProgress in 1..99) progress.visibility = View.VISIBLE // fix13: 100 时等 onPageFinished 再隐藏，防白屏无指示
+                if (newProgress >= 40) findViewById<View>(R.id.loading_view).visibility = View.GONE // fix14 内容已开始绘制，撤占位防白屏感
             }
 
             override fun onShowFileChooser(
@@ -319,8 +394,56 @@ abstract class AccountActivity : AppCompatActivity() {
                 // 弹窗 WebView 与主 WebView 同进程，共享本账号 Profile。
                 // 统一经 closePopup(实例) 移除释放：每个回调只关自己所属的
                 // 窗口，旧窗口迟到的 onDismiss 不会误关新窗口（GPT 审查 03）。
+                val (popup, dialog) = createPopup()
+                return runCatching {
+                    dialog.show()
+                    (resultMsg.obj as WebView.WebViewTransport).webView = popup
+                    resultMsg.sendToTarget()
+                    true
+                }.getOrElse {
+                    closePopup(dialog, popup)
+                    false
+                }
+            }
+
+            override fun onPermissionRequest(request: PermissionRequest) {
+                request.deny() // 未声明摄像头/麦克风权限，一律拒绝
+            }
+
+            override fun onGeolocationPermissionsShowPrompt(
+                origin: String, callback: GeolocationPermissions.Callback
+            ) {
+                callback.invoke(origin, false, false)
+            }
+        }
+        webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            runCatching {
+                val uri = Uri.parse(url)
+                // 只下载 http/https；不手工附带 Cookie：系统下载器会把请求头
+                // 存入下载数据库并在重定向时原样重发，跨域跳转会把登录凭据
+                // 带给其他域名。需鉴权的文件请用网站给的短期下载链接。
+                require(uri.scheme == "https" || uri.scheme == "http") { L.t("不支持的下载地址", "Unsupported download address") }
+                val request = DownloadManager.Request(uri).apply {
+                    setMimeType(mimeType)
+                    addRequestHeader("User-Agent", userAgent)
+                    setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    setDestinationInExternalPublicDir(
+                        Environment.DIRECTORY_DOWNLOADS,
+                        android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType)
+                    )
+                }
+                (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+                Toast.makeText(this, L.t("已开始下载", "Download started"), Toast.LENGTH_SHORT).show()
+            }.onFailure {
+                Toast.makeText(this, L.t("下载失败", "Download failed"), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    /** 创建登录弹窗 WebView（同进程同 Profile），调用方负责 show。 */
+    private fun createPopup(): Pair<WebView, AlertDialog> {
                 closePopup()
-                val popup = MuseWebView.create(this@AccountActivity)
+                val popup = MuseWebView.create(this)
                 lateinit var dialog: AlertDialog
                 dialog = AlertDialog.Builder(this@AccountActivity)
                     .setView(popup)
@@ -376,53 +499,30 @@ abstract class AccountActivity : AppCompatActivity() {
                         return true
                     }
                 }
-                return runCatching {
-                    dialog.show()
-                    (resultMsg.obj as WebView.WebViewTransport).webView = popup
-                    resultMsg.sendToTarget()
-                    true
-                }.getOrElse {
-                    closePopup(dialog, popup)
-                    false
-                }
-            }
+                return popup to dialog
+    }
 
-            override fun onPermissionRequest(request: PermissionRequest) {
-                request.deny() // 未声明摄像头/麦克风权限，一律拒绝
-            }
+    /** 进程被回收后恢复登录弹窗：重建弹窗并回到它切后台前那一页。 */
+    private fun restorePopup(url: String) {
+        val (popup, dialog) = createPopup()
+        runCatching {
+            dialog.show()
+            popup.loadUrl(url)
+        }.onFailure { closePopup(dialog, popup) }
+    }
 
-            override fun onGeolocationPermissionsShowPrompt(
-                origin: String, callback: GeolocationPermissions.Callback
-            ) {
-                callback.invoke(origin, false, false)
-            }
-        }
-        webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
-            runCatching {
-                val uri = Uri.parse(url)
-                // 只下载 http/https；不手工附带 Cookie：系统下载器会把请求头
-                // 存入下载数据库并在重定向时原样重发，跨域跳转会把登录凭据
-                // 带给其他域名。需鉴权的文件请用网站给的短期下载链接。
-                require(uri.scheme == "https" || uri.scheme == "http") { L.t("不支持的下载地址", "Unsupported download address") }
-                val request = DownloadManager.Request(uri).apply {
-                    setMimeType(mimeType)
-                    addRequestHeader("User-Agent", userAgent)
-                    setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                    setDestinationInExternalPublicDir(
-                        Environment.DIRECTORY_DOWNLOADS,
-                        android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType)
-                    )
-                }
-                (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
-                Toast.makeText(this, L.t("已开始下载", "Download started"), Toast.LENGTH_SHORT).show()
-            }.onFailure {
-                Toast.makeText(this, L.t("下载失败", "Download failed"), Toast.LENGTH_SHORT).show()
-            }
-        }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        // 从主界面/桌面切回来时只把已有页面带到前台，绝不重载：
+        // 登录/验证码流程和已输入内容原样保留。
+        if (::accountList.isInitialized) refreshAccountList()
     }
 
     override fun onResume() {
         super.onResume()
+        // 保活服务若此前启动被拒/被系统停掉，前台时补启动（已启动则内部跳过，不重复）。
+        current?.let { KeepAliveService.start(this, slot, it.id, it.name) }
         if (::webView.isInitialized) {
             webView.onResume()
             webView.resumeTimers()
@@ -530,7 +630,7 @@ abstract class AccountActivity : AppCompatActivity() {
             .putExtra(EXTRA_COMMANDER_QUEUE_JSON, rest.toString())
             .putExtra(EXTRA_COMMANDER_INDEX, idx + 1)
             .putExtra(EXTRA_COMMANDER_TOTAL, total)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS))
     }
 
     private fun saveLastUrl(url: String?) {
@@ -541,6 +641,9 @@ abstract class AccountActivity : AppCompatActivity() {
         // 备用地址只保留 Muse 主域/子域（第三方登录页不落盘冷启动重开），
         // 读写核对账号 ID，槽位复用不串到旧账号页面。
         if (host != "muse.ai" && !host.endsWith(".muse.ai")) return
+        // 登录流程页（auth.*）不作冷启动目标：它带 origin 等参数，
+        // 剥掉参数重开必然报错/掉流程。冷启动回主站，由主站重新发起登录跳转。
+        if (host.startsWith("auth.")) return
         // 用 encodedPath：uri.path 会把 %3F/%23 解码成 ?/#，
         // 可能把路径里编码的参数变成 query 落盘。
         val clean = "https://$host${uri.encodedPath ?: "/"}"
@@ -553,7 +656,13 @@ abstract class AccountActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (::webView.isInitialized) webView.saveState(outState)
+        if (::webView.isInitialized) {
+            webView.saveState(outState)
+            // 完整当前地址只进系统 Bundle（不落盘）：进程被回收后
+            // 历史栈恢复失败时也能回到登录流程那一页（含参数）。
+            webView.url?.let { outState.putString(KEY_CURRENT_URL, it) }
+        }
+        popupView?.url?.let { outState.putString(KEY_POPUP_URL, it) }
     }
 
     /**
@@ -577,6 +686,9 @@ abstract class AccountActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        // 真正退出（返回主界面/删除当前账号）才停保活；切号时本页不 finish，
+        // 旧进程继续保活。配置变更重建 isFinishing=false，不误停。
+        if (isFinishing) KeepAliveService.stop(this, slot)
         closePopup()
         if (::webView.isInitialized) {
             (webView.parent as? android.view.ViewGroup)?.removeView(webView)
@@ -593,5 +705,7 @@ abstract class AccountActivity : AppCompatActivity() {
         const val EXTRA_COMMANDER_INDEX = "commander_index"
         const val EXTRA_COMMANDER_TOTAL = "commander_total"
         const val EXTRA_CLEAR_CACHE = "clear_cache"
+        private const val KEY_CURRENT_URL = "state_current_url"
+        private const val KEY_POPUP_URL = "state_popup_url"
     }
 }

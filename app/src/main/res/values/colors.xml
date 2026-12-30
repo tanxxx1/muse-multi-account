@@ -14,4 +14,9 @@
     <color name="glass_stroke_outer">#14000000</color>
     <color name="input_fill">#143C3C43</color>
     <color name="dialog_bg">#F2F2F7</color>
+    <!-- fix4: 抽屉高不透明度，避免底下网页文字透出 -->
+    <color name="drawer_fill_top">#FFFFFFFF</color>
+    <color name="drawer_fill_bottom">#FFF2F2F7</color>
+    <color name="bar_fill_top">#FFFFFFFF</color>
+    <color name="bar_fill_bottom">#FFF2F2F7</color>
 </resources>

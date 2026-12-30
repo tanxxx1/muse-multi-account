@@ -400,7 +400,7 @@ object Commander {
             .putExtra(AccountActivity.EXTRA_COMMANDER_QUEUE_JSON, queue.toString())
             .putExtra(AccountActivity.EXTRA_COMMANDER_INDEX, 1)
             .putExtra(AccountActivity.EXTRA_COMMANDER_TOTAL, jobs.size)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS))
         Toast.makeText(activity, L.t("指挥官：共 ${jobs.size} 段，第 1 段发给「${first.name}」", "Commander: ${jobs.size} parts, part 1 goes to \"${first.name}\""), Toast.LENGTH_LONG).show()
     }
 }

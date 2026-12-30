@@ -4,6 +4,11 @@
     <!-- 唯一权限：WebView 访问 muse.ai 所需的网络。无定位/通讯录/存储等无关权限。 -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- fix12 保活：账号页前台服务，防切后台看验证码时进程被回收掉登录流程。 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- 通知权限：未授予时服务照常运行、通知隐藏，降级不崩。 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".MuseMultiApp"
@@ -36,15 +41,18 @@
 
         <activity
             android:name=".ui.Acc0Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc0"
             android:taskAffinity="com.lzl.musemulti.acc0"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear0Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc0"
             android:taskAffinity="com.lzl.musemulti.acc0"
@@ -52,15 +60,18 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc1Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc1"
             android:taskAffinity="com.lzl.musemulti.acc1"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear1Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc1"
             android:taskAffinity="com.lzl.musemulti.acc1"
@@ -68,15 +79,18 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc2Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc2"
             android:taskAffinity="com.lzl.musemulti.acc2"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear2Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc2"
             android:taskAffinity="com.lzl.musemulti.acc2"
@@ -84,15 +98,18 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc3Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc3"
             android:taskAffinity="com.lzl.musemulti.acc3"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear3Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc3"
             android:taskAffinity="com.lzl.musemulti.acc3"
@@ -100,15 +117,18 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc4Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc4"
             android:taskAffinity="com.lzl.musemulti.acc4"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear4Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc4"
             android:taskAffinity="com.lzl.musemulti.acc4"
@@ -116,15 +136,18 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc5Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc5"
             android:taskAffinity="com.lzl.musemulti.acc5"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear5Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc5"
             android:taskAffinity="com.lzl.musemulti.acc5"
@@ -132,15 +155,18 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc6Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc6"
             android:taskAffinity="com.lzl.musemulti.acc6"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear6Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc6"
             android:taskAffinity="com.lzl.musemulti.acc6"
@@ -148,15 +174,18 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc7Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc7"
             android:taskAffinity="com.lzl.musemulti.acc7"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear7Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc7"
             android:taskAffinity="com.lzl.musemulti.acc7"
@@ -164,15 +193,18 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc8Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc8"
             android:taskAffinity="com.lzl.musemulti.acc8"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear8Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc8"
             android:taskAffinity="com.lzl.musemulti.acc8"
@@ -180,15 +212,18 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc9Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc9"
             android:taskAffinity="com.lzl.musemulti.acc9"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear9Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc9"
             android:taskAffinity="com.lzl.musemulti.acc9"
@@ -196,15 +231,18 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc10Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc10"
             android:taskAffinity="com.lzl.musemulti.acc10"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear10Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc10"
             android:taskAffinity="com.lzl.musemulti.acc10"
@@ -212,15 +250,18 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc11Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc11"
             android:taskAffinity="com.lzl.musemulti.acc11"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear11Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc11"
             android:taskAffinity="com.lzl.musemulti.acc11"
@@ -228,15 +269,18 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc12Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc12"
             android:taskAffinity="com.lzl.musemulti.acc12"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear12Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc12"
             android:taskAffinity="com.lzl.musemulti.acc12"
@@ -244,15 +288,18 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc13Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc13"
             android:taskAffinity="com.lzl.musemulti.acc13"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear13Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc13"
             android:taskAffinity="com.lzl.musemulti.acc13"
@@ -260,15 +307,18 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc14Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc14"
             android:taskAffinity="com.lzl.musemulti.acc14"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear14Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc14"
             android:taskAffinity="com.lzl.musemulti.acc14"
@@ -276,15 +326,18 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc15Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc15"
             android:taskAffinity="com.lzl.musemulti.acc15"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear15Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc15"
             android:taskAffinity="com.lzl.musemulti.acc15"
@@ -292,15 +345,18 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc16Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc16"
             android:taskAffinity="com.lzl.musemulti.acc16"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear16Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc16"
             android:taskAffinity="com.lzl.musemulti.acc16"
@@ -308,15 +364,18 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc17Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc17"
             android:taskAffinity="com.lzl.musemulti.acc17"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear17Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc17"
             android:taskAffinity="com.lzl.musemulti.acc17"
@@ -324,15 +383,18 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc18Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc18"
             android:taskAffinity="com.lzl.musemulti.acc18"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear18Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc18"
             android:taskAffinity="com.lzl.musemulti.acc18"
@@ -340,19 +402,202 @@
             android:theme="@style/Theme.MuseMulti.Clearing" />
         <activity
             android:name=".ui.Acc19Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc19"
             android:taskAffinity="com.lzl.musemulti.acc19"
             android:launchMode="singleTask"
-            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale|layoutDirection|locale|navigation|colorMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.Clear19Activity"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:process=":acc19"
             android:taskAffinity="com.lzl.musemulti.acc19"
             android:launchMode="singleTask"
             android:theme="@style/Theme.MuseMulti.Clearing" />
+        <service
+            android:name=".ui.KeepAlive0Service"
+            android:exported="false"
+            android:process=":acc0"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive1Service"
+            android:exported="false"
+            android:process=":acc1"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive2Service"
+            android:exported="false"
+            android:process=":acc2"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive3Service"
+            android:exported="false"
+            android:process=":acc3"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive4Service"
+            android:exported="false"
+            android:process=":acc4"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive5Service"
+            android:exported="false"
+            android:process=":acc5"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive6Service"
+            android:exported="false"
+            android:process=":acc6"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive7Service"
+            android:exported="false"
+            android:process=":acc7"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive8Service"
+            android:exported="false"
+            android:process=":acc8"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive9Service"
+            android:exported="false"
+            android:process=":acc9"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive10Service"
+            android:exported="false"
+            android:process=":acc10"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive11Service"
+            android:exported="false"
+            android:process=":acc11"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive12Service"
+            android:exported="false"
+            android:process=":acc12"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive13Service"
+            android:exported="false"
+            android:process=":acc13"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive14Service"
+            android:exported="false"
+            android:process=":acc14"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive15Service"
+            android:exported="false"
+            android:process=":acc15"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive16Service"
+            android:exported="false"
+            android:process=":acc16"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive17Service"
+            android:exported="false"
+            android:process=":acc17"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive18Service"
+            android:exported="false"
+            android:process=":acc18"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
+        <service
+            android:name=".ui.KeepAlive19Service"
+            android:exported="false"
+            android:process=":acc19"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the account WebView process alive while the user switches apps to read verification codes, so the login flow is not lost." />
+        </service>
     </application>
 </manifest>

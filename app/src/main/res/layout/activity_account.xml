@@ -4,16 +4,94 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <FrameLayout
+    <!-- fix16: 非浮动纵向排布，工具栏在上、WebView 在下，互不重叠 -->
+    <LinearLayout
+        android:id="@+id/root_content"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:background="@color/surface">
+
+        <!-- fix16 非浮动工具栏（在 WebView 上方，不重叠） -->
+        <LinearLayout
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="8dp"
+            android:background="@drawable/bg_glass_bar"
+            android:elevation="0dp">
+            <TextView
+                android:id="@+id/btn_menu"
+                android:layout_width="72dp"
+                android:layout_height="40dp"
+                android:gravity="center"
+                android:text="账号"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:textColor="@color/on_surface"
+                android:drawableStart="@drawable/ic_accounts"
+                android:drawableTint="@color/on_surface"
+                android:drawablePadding="5dp"
+                android:background="@drawable/bg_glass_pill"
+                android:elevation="0dp"
+            android:translationZ="0dp"
+                android:contentDescription="账号列表" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="10dp"
+                android:orientation="vertical"
+                android:gravity="center_horizontal">
+                <TextView
+                    android:id="@+id/title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/on_surface"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+            </LinearLayout>
+            <TextView
+                android:id="@+id/btn_home"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:gravity="center"
+                android:text="⌂"
+                android:textSize="17sp"
+                android:alpha="0.55"
+                android:textColor="@color/on_surface"
+                android:background="@drawable/bg_glass_circle"
+                android:elevation="0dp"
+            android:translationZ="0dp"
+                android:contentDescription="主页" />
+            <TextView
+                android:id="@+id/btn_refresh"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="8dp"
+                android:gravity="center"
+                android:text="↻"
+                android:textSize="17sp"
+                android:alpha="0.55"
+                android:textColor="@color/on_surface"
+                android:background="@drawable/bg_glass_circle"
+                android:elevation="0dp"
+            android:translationZ="0dp"
+                android:contentDescription="刷新" />
+        </LinearLayout>
 
         <FrameLayout
             android:id="@+id/web_container"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:paddingTop="84dp"
-            android:paddingBottom="92dp">
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@color/surface">
             <LinearLayout
                 android:id="@+id/error_view"
                 android:layout_width="match_parent"
@@ -26,7 +104,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:id="@+id/error_title" android:text="页面加载失败"
-                    android:textSize="20sp"
+                    android:textSize="17sp"
+                android:alpha="0.55"
                     android:textStyle="bold"
                     android:textColor="@color/on_surface" />
                 <TextView
@@ -52,103 +131,29 @@
             android:translationZ="0dp"
                     android:clipToOutline="true" />
             </LinearLayout>
-        </FrameLayout>
-
-        <!-- 浮动液态玻璃工具栏 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:layout_marginHorizontal="12dp"
-            android:layout_marginTop="12dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingHorizontal="8dp"
-            android:background="@drawable/bg_glass_bar"
-            android:elevation="8dp">
             <TextView
-                android:id="@+id/btn_menu"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:id="@+id/loading_view"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
                 android:gravity="center"
-                android:text="☰"
-                android:textSize="18sp"
-                android:textColor="@color/on_surface"
-                android:background="@drawable/bg_glass_circle"
-                android:elevation="0dp"
-            android:translationZ="0dp"
-                android:contentDescription="账号列表" />
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginHorizontal="10dp"
-                android:orientation="vertical"
-                android:gravity="center_horizontal">
-                <TextView
-                    android:id="@+id/title"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textSize="17sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/on_surface"
-                    android:maxLines="1"
-                    android:ellipsize="end" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="muse.ai"
-                    android:textSize="12sp"
-                    android:textColor="@color/muted" />
-            </LinearLayout>
-            <TextView
-                android:id="@+id/btn_home"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:gravity="center"
-                android:text="⌂"
-                android:textSize="20sp"
-                android:textColor="@color/on_surface"
-                android:background="@drawable/bg_glass_circle"
-                android:elevation="0dp"
-            android:translationZ="0dp"
-                android:contentDescription="主页" />
-            <TextView
-                android:id="@+id/btn_refresh"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:layout_marginStart="8dp"
-                android:gravity="center"
-                android:text="↻"
-                android:textSize="20sp"
-                android:textColor="@color/on_surface"
-                android:background="@drawable/bg_glass_circle"
-                android:elevation="0dp"
-            android:translationZ="0dp"
-                android:contentDescription="刷新" />
-        </LinearLayout>
-
+                android:text="加载中…"
+                android:textSize="15sp"
+                android:textColor="@color/muted"
+                android:background="@color/surface" />
         <ProgressBar
             android:id="@+id/progress"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
             android:layout_height="3dp"
             android:layout_marginHorizontal="28dp"
-            android:layout_marginTop="76dp"
+            android:layout_marginTop="0dp"
             android:max="100"
             android:progressTint="@color/primary"
             android:visibility="gone" />
 
-        <!-- 底部导航：磨砂透镜动效（横拖透镜放大镜下图标，松手吸附触发） -->
-        <com.lzl.musemulti.ui.FrostedLensNavView
-            android:id="@+id/bottom_nav"
-            android:layout_width="match_parent"
-            android:layout_height="68dp"
-            android:layout_gravity="bottom"
-            android:layout_marginHorizontal="12dp"
-            android:layout_marginBottom="14dp"
-            android:elevation="8dp"
-            android:contentDescription="底部导航，可横拖透镜切换" />
-    </FrameLayout>
+        </FrameLayout>
+
+    </LinearLayout>
 
     <!-- 抽屉：玻璃面板 -->
     <LinearLayout

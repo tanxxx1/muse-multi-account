@@ -27,13 +27,21 @@ class AccountListAdapter(
         if (account.quota.isNotBlank()) parts += L.t("额度 ${account.quota}", "Quota ${account.quota}")
         if (account.quotaReset.isNotBlank()) parts += L.t("重置 ${account.quotaReset}", "Resets ${account.quotaReset}")
         if (account.note.isNotBlank()) parts += account.note
-        view.findViewById<TextView>(R.id.account_meta).text = when {
+        val metaView = view.findViewById<TextView>(R.id.account_meta)
+        metaView.text = when {
             parts.isNotEmpty() -> parts.joinToString(" · ")
             isCurrent -> L.t("● 当前账号", "● Current account")
-            else -> L.t("点按切换 · 独立登录态", "Tap to switch · Isolated login")
+            else -> ""
         }
+        metaView.visibility = if (metaView.text.isBlank()) View.GONE else View.VISIBLE
         val avatar = view.findViewById<TextView>(R.id.avatar)
-        avatar.text = account.name.trim().firstOrNull()?.uppercase() ?: "M"
+        val trimmed = account.name.trim()
+        avatar.text = when {
+            trimmed.isEmpty() -> "M"
+            trimmed.startsWith("小") && trimmed.length > 1 -> trimmed.drop(1).takeLast(2)
+            else -> trimmed.takeLast(2).uppercase()
+        }
+        avatar.textSize = if (avatar.text.length > 1) 15f else 19f
         val pair = AVATAR_GRADIENTS[account.slot % AVATAR_GRADIENTS.size]
         avatar.background = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,

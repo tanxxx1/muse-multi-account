@@ -4,7 +4,10 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.webkit.CookieManager
 import android.webkit.WebSettings
+import android.view.View
 import android.webkit.WebView
+import androidx.core.content.ContextCompat
+import com.lzl.musemulti.R
 
 object MuseWebView {
     const val HOME_URL = "https://muse.ai"
@@ -51,7 +54,14 @@ object MuseWebView {
             // 第三方 Cookie 仅在本账号 Profile 内生效，Google 登录跳转需要。
             setAcceptThirdPartyCookies(webView, true)
         }
-        webView.isVerticalScrollBarEnabled = true
+        // fix16 滑动重影根治：去掉 fix14 强制硬件层（红魔上合成残影叠字），
+        // 改默认层 LAYER_TYPE_NONE + 不透明底色 + 关 overScroll 回弹，
+        // 工具栏已改非浮动布局，不再有半透明层压在 WebView 上合成。
+        webView.setLayerType(View.LAYER_TYPE_NONE, null)
+        webView.setBackgroundColor(ContextCompat.getColor(context, R.color.surface))
+        webView.overScrollMode = View.OVER_SCROLL_NEVER
+        webView.isVerticalScrollBarEnabled = false
+        webView.isHorizontalScrollBarEnabled = false
         // 渲染进程保活：切到邮箱看验证码时系统优先不回收本页渲染进程，
         // 页面状态（登录/验证码流程）回来还在。false = 不因不可见自动降级。
         webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)

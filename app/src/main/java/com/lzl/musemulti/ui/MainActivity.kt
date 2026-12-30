@@ -20,6 +20,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import com.lzl.musemulti.CrashLog
 import com.lzl.musemulti.R
 import com.lzl.musemulti.data.Account
 import com.lzl.musemulti.data.AccountRepository
@@ -85,6 +86,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        repository = AccountRepository(this)
+        // fix11：桌面图标启动直接进上次使用的账号，不先停账号列表页。
+        // 先读账号再决定是否直达，避免列表页闪现；无账号/读取异常/有崩溃日志时才显示列表页。
+        reloadAccounts()
+        if (maybeAutoOpenAccount(intent)) {
+            finish()
+            return
+        }
         setContentView(R.layout.activity_main)
         applyTexts()
         findViewById<EditText>(R.id.search_input).apply {
@@ -97,7 +106,6 @@ class MainActivity : AppCompatActivity() {
                 override fun afterTextChanged(e: Editable?) {}
             })
         }
-        repository = AccountRepository(this)
         listView = findViewById(R.id.account_list)
         emptyView = findViewById(R.id.empty_view)
         val density = resources.displayMetrics.density
@@ -120,29 +128,57 @@ class MainActivity : AppCompatActivity() {
             }
             GlassUi.pressScale(this); GlassUi.popIn(this, 140); setOnClickListener { showAddDialog() }
         }
-        findViewById<View>(R.id.btn_menu).apply {
-            background = AppleDialog.glassBackground(this@MainActivity, 26, alpha = 0xD9)
-            outlineProvider = object : android.view.ViewOutlineProvider() {
-                override fun getOutline(view: View, outline: android.graphics.Outline) {
-                    outline.setOval(0, 0, view.width, view.height)
-                }
-            }
-            clipToOutline = true
-            elevation = 0f; translationZ = 0f
-            if (android.os.Build.VERSION.SDK_INT >= 28) {
-                outlineAmbientShadowColor = Color.TRANSPARENT
-                outlineSpotShadowColor = Color.TRANSPARENT
-            }
-            GlassUi.pressScale(this); GlassUi.popIn(this, 40); setOnClickListener { showMenu() }
-        }
         listView.setOnItemClickListener { _, _, position, _ -> displayed.getOrNull(position)?.let { openAccount(it) } }
         listView.setOnItemLongClickListener { _, _, position, _ ->
             displayed.getOrNull(position)?.let { showAccountMenu(it) }; true
         }
         // 指引/语言切换前先把账号读进来，避免底下列表还是初始空状态
         reloadAccounts()
-        Intro.maybeShow(this)
         showDeleteResult(intent)
+        showCrashLogIfAny()
+    }
+
+    private var crashDialogShowing = false
+
+    /** fix2 诊断：上次崩溃（含账号子进程）堆栈落盘后，在主界面弹窗显示全文，可复制，关闭后删除。 */
+    private fun showCrashLogIfAny() {
+        if (crashDialogShowing || isFinishing || isDestroyed) return
+        val text = CrashLog.read(this) ?: return
+        crashDialogShowing = true
+        val density = resources.displayMetrics.density
+        val textView = TextView(this).apply {
+            this.text = text
+            setTextIsSelectable(true)
+            typeface = Typeface.MONOSPACE
+            textSize = 11f
+            setPadding((16 * density).toInt(), (12 * density).toInt(), (16 * density).toInt(), (12 * density).toInt())
+        }
+        val scroll = android.widget.ScrollView(this).apply {
+            addView(textView)
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, (420 * density).toInt())
+        }
+        val dialog = android.app.AlertDialog.Builder(this)
+            .setTitle(L.t("上次崩溃日志（请复制发给小二）", "Last crash log (copy and send)"))
+            .setView(scroll)
+            .setNeutralButton(L.t("复制全文", "Copy all"), null)
+            .setPositiveButton(L.t("关闭", "Close"), null)
+            .setCancelable(false)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                val clipboard = getSystemService(android.content.ClipboardManager::class.java)
+                clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("crash-log", text))
+                Toast.makeText(this, L.t("崩溃日志已复制", "Crash log copied"), Toast.LENGTH_SHORT).show()
+            }
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                CrashLog.clear(this)
+                crashDialogShowing = false
+                dialog.dismiss()
+            }
+        }
+        dialog.setOnDismissListener { crashDialogShowing = false }
+        dialog.show()
     }
 
     /** 主界面全部文案按当前语言赋值。 */
@@ -181,143 +217,40 @@ class MainActivity : AppCompatActivity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         // 开屏强制引导期间返回键无效，必须走完点「完成」。
-        if (Intro.isShowing(this)) return
-        if (Commander.closePage()) return
-        if (Features.closeBoard()) return
-        if (Extras.closeAbout()) return
-        if (closeMenu()) return
         @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        // fix11：主界面已存在时再点桌面图标，同样直达上次账号。
+        // 从账号页返回/删除结果等内部跳转不是 ACTION_MAIN，不会触发直达，避免回退循环。
+        reloadAccounts()
+        if (maybeAutoOpenAccount(intent)) {
+            finish()
+            return
+        }
         // singleTask 主界面已存在时删除结果走这里，不处理就看不到失败原因。
         showDeleteResult(intent)
     }
 
-
-    private var menuOverlay: View? = null
-    private fun closeMenu(): Boolean {
-        val overlay = menuOverlay ?: return false
-        menuOverlay = null
-        val panel = overlay.findViewWithTag<View>("menu_panel")
-        overlay.animate().alpha(0f).setDuration(200).start()
-        panel?.animate()?.translationX(-panel.width.toFloat())?.setDuration(240)
-            ?.setInterpolator(DecelerateInterpolator())
-            ?.withEndAction { (overlay.parent as? ViewGroup)?.removeView(overlay) }?.start()
-            ?: (overlay.parent as? ViewGroup)?.removeView(overlay)
+    /**
+     * fix11 直达：仅桌面图标启动（ACTION_MAIN）时，打开最近使用过的账号；
+     * 从未使用过（lastUsedAt 全为 0）则打开列表第一个账号。
+     * 无账号（显示添加引导）、账号读取异常、待展示崩溃日志或删除结果时不直达。
+     * 账号列表与添加账号仍在账号页顶部「账号」抽屉里。
+     */
+    private fun maybeAutoOpenAccount(intent: Intent): Boolean {
+        if (intent.action != Intent.ACTION_MAIN) return false
+        if (!accountsLoaded || accounts.isEmpty()) return false
+        if (intent.hasExtra(EXTRA_DELETED_NAME) || intent.hasExtra(EXTRA_DELETE_FAILED_NAME)) return false
+        if (CrashLog.read(this) != null) return false
+        val target = accounts.maxByOrNull { it.lastUsedAt }
+            ?.takeIf { it.lastUsedAt > 0 } ?: accounts.first()
+        openAccount(target)
         return true
     }
 
-    /** 左边圆圈菜单：指挥官 / 支持作者 / 使用说明全收进来，磨砂玻璃抽屉+弹性滑入。 */
-    private fun showMenu() {
-        if (menuOverlay != null) return
-        val root = findViewById<ViewGroup>(android.R.id.content)
-        val d = resources.displayMetrics.density
-        fun dp(v: Int) = (v * d).toInt()
-        val overlay = FrameLayout(this).apply { isClickable = true }
-        val scrim = View(this).apply {
-            setBackgroundColor(0x8C000000.toInt())
-            setOnClickListener { closeMenu() }
-        }
-        overlay.addView(scrim, FrameLayout.LayoutParams(-1, -1))
-        val dark = (resources.configuration.uiMode and
-            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-            android.content.res.Configuration.UI_MODE_NIGHT_YES
-        val panel = LinearLayout(this).apply {
-            tag = "menu_panel"; orientation = LinearLayout.VERTICAL; isClickable = true
-            setPadding(dp(20), dp(56), dp(20), dp(24))
-            // 液态玻璃抽屉：半透明渐变+高光描边
-            background = AppleDialog.glassBackground(this@MainActivity, 28, alpha = 0xC7,
-                radii = floatArrayOf(0f,0f, dp(28).toFloat(),dp(28).toFloat(),
-                    dp(28).toFloat(),dp(28).toFloat(), 0f,0f))
-            elevation = dp(16).toFloat()
-        }
-        panel.addView(TextView(this).apply {
-            text = L.t("功能", "Features"); textSize = 26f; typeface = Typeface.DEFAULT_BOLD
-            setTextColor(if (dark) Color.WHITE else 0xFF1D1D1F.toInt())
-        })
-        panel.addView(TextView(this).apply {
-            text = L.t("Muse 多账号 · 登录态只存本机", "Muse Multi-Account · Logins stay on device"); textSize = 13f
-            setTextColor(if (dark) 0xFFE5E5EA.toInt() else 0xFF3C3C43.toInt())
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4); bottomMargin = dp(18) })
-
-        fun item(icon: String, title: String, desc: String, action: () -> Unit): View {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(14), dp(12), dp(14), dp(12))
-                background = AppleDialog.glassBackground(this@MainActivity, 18, alpha = 0xB3)
-            }
-            row.addView(TextView(this).apply {
-                text = icon; textSize = 20f; gravity = Gravity.CENTER
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(if (dark) 0x33FFFFFF else 0x14007AFF)
-                }
-            }, LinearLayout.LayoutParams(dp(44), dp(44)))
-            val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            texts.addView(TextView(this).apply {
-                text = title; textSize = 16f; typeface = Typeface.DEFAULT_BOLD
-                setTextColor(if (dark) Color.WHITE else 0xFF1D1D1F.toInt())
-            })
-            texts.addView(TextView(this).apply {
-                text = desc; textSize = 12.5f
-                setTextColor(if (dark) 0xFFE5E5EA.toInt() else 0xFF3C3C43.toInt())
-            })
-            row.addView(texts, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
-            GlassUi.pressScale(row)
-            row.setOnClickListener { closeMenu(); row.postDelayed(action, 180) }
-            return row
-        }
-        val items = mutableListOf<View>()
-        items += item("🎖", L.t("指挥官", "Commander"), L.t("分段派活：每段选号自动发", "Split tasks: pick an account per part, auto-send")) { Commander.show(this, accounts) }
-        if (Support.entryVisible(this)) {
-            items += item("❤", L.t("支持作者", "Support the author"), L.t("自愿请作者喝杯奶茶", "Voluntary: buy the author a milk tea")) { Support.show(this) {} }
-        }
-        items += item("▦", L.t("项目看板", "Project board"), L.t("待办 / 进行中 / 待验收 / 已完成", "To do / Doing / Review / Done")) { Features.showBoard(this, accounts) }
-        items += item("🔐", L.t("加密备份", "Encrypted backup"), L.t("导出 / 导入账号与看板", "Export / import accounts and board")) {
-            AppleDialog.show(this, title = L.t("加密备份", "Encrypted backup"), buttons = listOf(
-                AppleDialog.Button(L.t("导出备份", "Export backup"), bold = true) { showBackupPassword() },
-                AppleDialog.Button(L.t("导入备份", "Import backup")) { importLauncher.launch(arrayOf("*/*")) },
-                AppleDialog.Button(L.t("取消", "Cancel"))))
-        }
-        items += Extras.themeRow(this)
-        items += item("↻", L.t("检查更新", "Check for updates"), L.t("查 GitHub 最新 release", "Check the latest GitHub release")) { Extras.checkUpdate(this) }
-        items += item("ℹ", L.t("关于", "About"), L.t("版本 / GitHub / 开源协议", "Version / GitHub / License")) { Extras.showAbout(this) }
-        items += item("？", L.t("使用说明", "Guide"), L.t("重看功能指引", "Replay the feature tour")) { Intro.show(this, replay = true) }
-        items += item("🌐", L.t("语言", "Language"),
-            if (L.en) "English · Tap to switch" else "中文 · 点按切换") {
-            AppleDialog.show(this, title = L.t("语言", "Language"), buttons = listOf(
-                AppleDialog.Button("中文", bold = !L.en) { L.set(this, false); recreate() },
-                AppleDialog.Button("English", bold = L.en) { L.set(this, true); recreate() },
-                AppleDialog.Button(L.t("取消", "Cancel"))))
-        }
-        items.forEachIndexed { i, v ->
-            panel.addView(v, LinearLayout.LayoutParams(-1, -2).apply {
-                if (i > 0) topMargin = dp(10)
-            })
-            // 弹性交错入场
-            v.alpha = 0f; v.translationX = -dp(28).toFloat()
-            v.animate().alpha(1f).translationX(0f).setStartDelay(70L + i * 60L)
-                .setDuration(420).setInterpolator(OvershootInterpolator(1.4f)).start()
-        }
-        panel.addView(TextView(this).apply {
-            text = L.t("长按账号：备注 / 置顶 / 清缓存 / 删除", "Long-press an account: note / pin / clear cache / delete"); textSize = 12.5f
-            setTextColor(if (dark) 0xFFE5E5EA.toInt() else 0xFF3C3C43.toInt())
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20) })
-        val menuScroll = android.widget.ScrollView(this).apply {
-            tag = "menu_panel"; isFillViewport = true; overScrollMode = View.OVER_SCROLL_NEVER
-        }
-        menuScroll.addView(panel, FrameLayout.LayoutParams(-1, -2))
-        overlay.addView(menuScroll, FrameLayout.LayoutParams(dp(292), -1, Gravity.START))
-        root.addView(overlay, ViewGroup.LayoutParams(-1, -1))
-        menuOverlay = overlay
-        overlay.alpha = 0f; overlay.animate().alpha(1f).setDuration(200).start()
-        menuScroll.translationX = -dp(292).toFloat()
-        menuScroll.animate().translationX(0f).setDuration(460)
-            .setInterpolator(OvershootInterpolator(1.1f)).start()
-    }
 
     private fun showDeleteResult(intent: Intent) {
         // 展示后清掉 extra，进程重建恢复旧 Intent 时不重复弹同一结果。
@@ -338,6 +271,8 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         reloadAccounts()
+        // 子进程崩溃后回到已存在的主界面时也能看到日志（onCreate 不会重走）。
+        showCrashLogIfAny()
     }
 
     private fun refreshList() {
@@ -365,34 +300,32 @@ class MainActivity : AppCompatActivity() {
         val cls = Class.forName("com.lzl.musemulti.ui.Acc${account.slot}Activity")
         startActivity(Intent(this, cls)
             .putExtra(AccountActivity.EXTRA_ACCOUNT_ID, account.id)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS))
     }
 
     private fun showAccountMenu(account: Account) {
         val options = arrayOf(
-            L.t("备注", "Note"), L.t("额度记录", "Quota note"), L.t("独立代理", "Per-account proxy"),
+            L.t("备注", "Note"),
             if (account.pinned) L.t("取消置顶", "Unpin") else L.t("置顶", "Pin"), L.t("清理缓存", "Clear cache"), L.t("删除账号", "Delete account")
         )
         AppleDialog.show(this,
             title = account.name,
             buttons = options.mapIndexed { which, label ->
-                AppleDialog.Button(label, destructive = which == 5) {
+                AppleDialog.Button(label, destructive = which == 3) {
                 when (which) {
                     0 -> showNoteDialog(account)
-                    1 -> Features.showQuota(this, account, repository) { onResume() }
-                    2 -> Features.showProxy(this, account, repository) { onResume() }
-                    3 -> {
+                    1 -> {
                         if (repository.update(account.id, pinned = !account.pinned)) onResume()
                         else Toast.makeText(this, L.t("保存失败", "Save failed"), Toast.LENGTH_SHORT).show()
                     }
-                    4 -> {
+                    2 -> {
                         val cls = Class.forName("com.lzl.musemulti.ui.Acc${account.slot}Activity")
                         startActivity(Intent(this, cls)
                             .putExtra(AccountActivity.EXTRA_ACCOUNT_ID, account.id)
                             .putExtra(AccountActivity.EXTRA_CLEAR_CACHE, true)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS))
                     }
-                    5 -> showDeleteDialog(account)
+                    3 -> showDeleteDialog(account)
                 }
                 }
             } + AppleDialog.Button(L.t("取消", "Cancel")))

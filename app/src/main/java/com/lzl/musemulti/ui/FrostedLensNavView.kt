@@ -139,7 +139,7 @@ class FrostedLensNavView @JvmOverloads constructor(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val w = MeasureSpec.getSize(widthMeasureSpec)
-        setMeasuredDimension(w, dp(68f).toInt())
+        setMeasuredDimension(w, dp(76f).toInt())
     }
 
     private fun itemWidth(): Float =
@@ -197,8 +197,8 @@ class FrostedLensNavView @JvmOverloads constructor(
 
         lensPaint.shader = LinearGradient(
             0f, lensRect.top, 0f, lensRect.bottom,
-            if (isDark) 0x59FFFFFF else 0xB3FFFFFF,
-            if (isDark) 0x1AFFFFFF else 0x40FFFFFF,
+            (if (isDark) 0x59FFFFFF else 0xB3FFFFFF).toInt(),
+            (if (isDark) 0x1AFFFFFF else 0x40FFFFFF).toInt(),
             Shader.TileMode.CLAMP
         )
         canvas.drawPath(lensPath, lensPaint)
@@ -237,21 +237,23 @@ class FrostedLensNavView @JvmOverloads constructor(
             index == selectedIndex && !dragging -> primary
             else -> if (magnified) onSurface else muted
         }
-        val iconSize = dp(21f) * mag
-        val labelSize = dp(11f) * (1f + (mag - 1f) * 0.55f)
+        // 图标与文字上下分行排布（fix4）：图标中心上移、文字基线下移，
+        // 放大时文字只轻微放大，避免选中态图标压住文字。
+        val iconSize = dp(19f) * mag
+        val labelSize = dp(11f) * (1f + (mag - 1f) * 0.25f)
         val centerY = height / 2f
 
         iconPaint.color = color
         iconPaint.textSize = iconSize
         iconPaint.isFakeBoldText = magnified && nearLens
-        val iconBaseline = centerY - dp(2f) -
+        val iconBaseline = centerY - dp(11f) -
             (iconPaint.fontMetrics.ascent + iconPaint.fontMetrics.descent) / 2f
         canvas.drawText(item.glyph, drawX, iconBaseline, iconPaint)
 
         labelPaint.color = color
         labelPaint.textSize = labelSize
         labelPaint.isFakeBoldText = magnified && nearLens
-        canvas.drawText(item.label, drawX, centerY + dp(19f) * mag.coerceAtMost(1.2f), labelPaint)
+        canvas.drawText(item.label, drawX, centerY + dp(20f), labelPaint)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
